@@ -135,7 +135,19 @@ On [opendataloader-bench](https://github.com/opendataloader-project/opendataload
 | pymupdf4llm | 0.732 | 0.885 | 0.401 | 0.412 |
 | markitdown | 0.589 | 0.844 | 0.273 | 0.000 |
 
-Half of these files were used to improve Docmill's rules, so its overall score is somewhat flattering. The fair number is the other half, which was never looked at: it scored 0.884 before those changes and 0.895 after (tables 0.713). `eval/public_bench.py` shows both halves.
+Half of these files were used to improve Docmill's rules, so this table flatters it. The other 100 files were only scored, never looked at. The same tools on those files:
+
+| | Overall | Reading order | Tables | Headings |
+| --- | --- | --- | --- | --- |
+| opendataloader (hybrid) | 0.923 | 0.948 | 0.912 | 0.845 |
+| nutrient | 0.914 | 0.940 | 0.753 | 0.882 |
+| **Docmill** | **0.895** | **0.925** | **0.713** | **0.868** |
+| docling | 0.892 | 0.912 | 0.870 | 0.840 |
+| opendataloader | 0.861 | 0.911 | 0.569 | 0.793 |
+| pymupdf4llm | 0.761 | 0.917 | 0.465 | 0.330 |
+| markitdown | 0.680 | 0.897 | 0.395 | 0.000 |
+
+These files are easier for every tool, so compare scores within one table, not between the two. Only 15 of them have tables. Before the rule changes, Docmill scored 0.884 on them. `eval/public_bench.py` shows both halves.
 
 On a 12-thread Windows PC, a 1,008-page PDF took 0.5 s, and the server converted about 470 small mixed documents per second with 8 workers.
 
