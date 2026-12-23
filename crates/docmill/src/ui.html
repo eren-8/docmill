@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docmill</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f1ec;--panel:#fff;--ink:#1d2320;--soft:#5d6661;--line:#d6d2c8;--accent:#1f5c4a;--on:#fff;--tint:#e4ede8;--bad:#9b2c1f}
+@media(prefers-color-scheme:dark){:root{--bg:#161918;--panel:#1f2422;--ink:#e7eae6;--soft:#9ba59f;--line:#363d3a;--accent:#8cc9b0;--on:#10201a;--tint:#26332e;--bad:#f0a093}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:baseline;gap:14px;padding:18px 28px;border-bottom:1px solid var(--line)}
+header b{font:600 22px Georgia,serif}
+header span{color:var(--soft)}
+main{flex:1;display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0}
+aside{padding:24px 28px;border-right:1px solid var(--line)}
+section{display:flex;flex-direction:column;min-width:0;min-height:0}
+label,legend{display:block;font-weight:600;margin:0 0 5px;padding:0}
+fieldset{border:0;margin:22px 0 0;padding:0}
+#drop{display:block;border:2px dashed var(--soft);border-radius:6px;background:var(--panel);padding:26px 16px;text-align:center;cursor:pointer;font-weight:400;margin:0}
+#drop b{display:block;font-size:16px}
+#drop span{color:var(--soft);font-size:13px}
+#drop.over,#drop:hover{border-color:var(--accent);background:var(--tint)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#file:focus-visible+#drop{outline:3px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=password],input[type=number]{width:100%;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:7px 9px}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:16px}
+.check input{margin-top:5px;accent-color:var(--accent)}
+.hint{color:var(--soft);font-size:13px;margin:4px 0 0}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:14px 24px;border-bottom:1px solid var(--line)}
+button{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:4px;padding:5px 11px;cursor:pointer}
+button:hover:enabled{background:var(--tint)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+[role=tab][aria-selected=true],[role=tab][aria-selected=true]:hover:enabled{background:var(--accent);color:var(--on)}
+.act{border-color:var(--line);background:var(--panel)}
+.gap{flex:1}
+#status{padding:10px 24px;color:var(--soft);min-height:43px}
+#status.bad{color:var(--bad);font-weight:600}
+#warn{margin:0 24px 12px;padding:9px 12px;border-left:4px solid #c08a1e;background:var(--panel)}
+#out,#view{flex:1;margin:0 24px 24px;border:1px solid var(--line);border-radius:6px;background:var(--panel);min-height:60vh}
+#out{overflow:auto;padding:18px 20px;font:13px/1.55 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#view{background:#fff}
+#none{padding:0 24px;max-width:58ch}
+#none h1{font:600 26px/1.25 Georgia,serif;margin:26px 0 8px}
+#none code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 Consolas,ui-monospace,monospace;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+@media(max-width:760px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:18px}header{padding:14px 18px;flex-wrap:wrap}.bar{padding:12px 18px}#status{padding:10px 18px}#out,#view,#warn{margin-left:18px;margin-right:18px}#none{padding:0 18px 24px}}
+</style>
+</head>
+<body>
+<header><b>Docmill</b><span>Documents in, clean text out</span></header>
+<main>
+<aside>
+  <input type="file" id="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.ods,.epub,.html,.htm,.csv,.tsv,.txt,.md">
+  <label id="drop" for="file"><b>Choose a file</b><span>or drop it anywhere on this page</span></label>
+  <p class="hint">PDF, Word, PowerPoint, Excel, EPUB, HTML, CSV or text</p>
+  <label class="check"><input type="checkbox" id="keep"><span>Keep page headers, footers and menus</span></label>
+  <fieldset id="sizebox" hidden><label for="size">Largest chunk, in characters</label><input type="number" id="size" min="200" max="100000" step="100" value="2000"></fieldset>
+  <fieldset id="passbox" hidden><label for="pass">Document password</label><input type="password" id="pass" autocomplete="off"><p class="hint">Press Enter to try again.</p></fieldset>
+  <fieldset id="keybox" hidden><label for="key">API key</label><input type="password" id="key" autocomplete="off"><p class="hint">This server asks for a key. It stays in this tab only. Press Enter to try again.</p></fieldset>
+</aside>
+<section>
+  <div class="bar">
+    <div role="tablist" aria-label="Output" id="tabs">
+      <button role="tab" data-to="view">Preview</button>
+      <button role="tab" data-to="markdown">Markdown</button>
+      <button role="tab" data-to="text">Text</button>
+      <button role="tab" data-to="html">HTML</button>
+      <button role="tab" data-to="json">JSON</button>
+      <button role="tab" data-to="chunks">Chunks</button>
+    </div>
+    <div class="gap"></div>
+    <button class="act" id="copy" disabled>Copy</button>
+    <button class="act" id="save" disabled>Download</button>
+  </div>
+  <div id="status" role="status"></div>
+  <div id="warn" hidden></div>
+  <div id="none">
+    <h1>No document yet</h1>
+    <p>Choose a file to see its headings, lists and tables as clean text. The file goes to this server and nowhere else.</p>
+    <p>The same thing from a terminal:</p>
+    <code id="curl"></code>
+  </div>
+  <pre id="out" tabindex="0" hidden></pre>
+  <iframe id="view" sandbox="" title="Document preview" hidden></iframe>
+</section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), tabs = [...document.querySelectorAll("[role=tab]")];
+const EXT = {view: "html", markdown: "md", text: "txt", html: "html", json: "json", chunks: "jsonl"};
+const PAPER = `<!doctype html><meta charset=utf-8><style>body{font:16px/1.55 Georgia,serif;color:#1d2320;margin:28px 32px;max-width:80ch}h1,h2,h3,h4{line-height:1.25}table{border-collapse:collapse;font:14px/1.4 'Segoe UI',sans-serif}td,th{border:1px solid #c9c5ba;padding:5px 10px;text-align:left;vertical-align:top}th{background:#eeece5}pre{background:#f3f1ec;padding:12px;overflow:auto}a{color:#1f5c4a}</style>`;
+const SHOW_MAX = 1_000_000;
+let file = null, tab = "markdown", result = null, turn = 0, stop = null;
+
+$("curl").textContent = `curl -F file=@report.pdf "${location.origin}/v1/convert?to=markdown"`;
+
+function status(text, bad) { $("status").textContent = text; $("status").className = bad ? "bad" : ""; }
+function pick(to) {
+  tab = to;
+  for (const t of tabs) { const on = t.dataset.to === to; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; }
+  $("sizebox").hidden = to !== "chunks";
+  run();
+}
+function show(text) {
+  result = text;
+  const has = text !== null, view = tab === "view";
+  $("copy").disabled = $("save").disabled = !has;
+  $("none").hidden = has || file !== null;
+  $("out").hidden = !has || view;
+  $("view").hidden = !has || !view;
+  $("out").textContent = has && !view ? text.slice(0, SHOW_MAX) : "";
+  if (has && view) $("view").srcdoc = PAPER + text; else $("view").removeAttribute("srcdoc");
+}
+async function run() {
+  if (!file) return;
+  const mine = ++turn;
+  stop?.abort(); stop = new AbortController();
+  show(null); $("warn").hidden = true;
+  status(`Converting ${file.name}…`);
+  const q = new URLSearchParams({to: tab === "view" ? "html" : tab});
+  if ($("keep").checked) q.set("keep_boilerplate", "true");
+  if (tab === "chunks" && $("size").checkValidity() && $("size").value) q.set("chunk_size", $("size").value);
+  const headers = {};
+  if ($("key").value) headers.Authorization = "Bearer " + encodeHeader($("key").value);
+  if ($("pass").value) headers["X-Document-Password"] = encodeHeader($("pass").value);
+  const body = new FormData(); body.append("file", file);
+  const t0 = performance.now();
+  try {
+    const r = await fetch("/v1/convert?" + q, {method: "POST", headers, body, signal: stop.signal});
+    const text = await r.text();
+    if (mine !== turn) return;
+    if (!r.ok) {
+      let e = {}; try { e = JSON.parse(text).error; } catch {}
+      if (e.code === "unauthorized") { $("keybox").hidden = false; $("key").focus(); }
+      if (e.code === "password_required") { $("passbox").hidden = false; $("pass").focus(); }
+      const again = e.code === "unauthorized" ? "This server needs an API key." : e.message || `The server answered ${r.status}.`;
+      return status(again[0].toUpperCase() + again.slice(1), true);
+    }
+    show(text);
+    const ms = Math.round(performance.now() - t0), size = text.length > SHOW_MAX && tab !== "view" ? " Only the first part is shown; copy or download for all of it." : "";
+    status(`${file.name}: ${text.length.toLocaleString()} characters in ${ms} ms.${size}`);
+    const w = JSON.parse(r.headers.get("X-Docmill-Warnings") || "[]");
+    $("warn").textContent = w.join(" "); $("warn").hidden = !w.length;
+  } catch (e) {
+    if (mine === turn) status("The server could not be reached. Check that it is running and try again.", true);
+  }
+}
+// Header values are bytes, so other letters are sent as UTF-8.
+function encodeHeader(s) { return String.fromCharCode(...new TextEncoder().encode(s)); }
+function take(f) { if (!f) return; file = f; $("pass").value = ""; $("passbox").hidden = true; $("drop").querySelector("b").textContent = "Choose another file"; run(); }
+
+tabs.forEach((t, i) => {
+  t.onclick = () => pick(t.dataset.to);
+  t.onkeydown = e => {
+    const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+    if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); pick(n.dataset.to); }
+  };
+});
+$("file").onchange = e => { take(e.target.files[0]); e.target.value = ""; };
+$("keep").onchange = $("size").onchange = run;
+for (const id of ["key", "pass"]) $(id).onkeydown = e => { if (e.key === "Enter") run(); };
+addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("over"); });
+addEventListener("dragleave", e => { if (!e.relatedTarget) $("drop").classList.remove("over"); });
+addEventListener("drop", e => { e.preventDefault(); $("drop").classList.remove("over"); take(e.dataTransfer.files[0]); });
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(result); status("Copied."); }
+  catch { status("The browser did not allow copying. Use Download instead.", true); }
+};
+$("save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([result])); a.download = file.name.replace(/\.[^.]*$/, "") + "." + EXT[tab];
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+pick("markdown");
+</script>
+</body>
+</html>
